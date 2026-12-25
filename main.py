@@ -3,7 +3,7 @@ from openai import OpenAI
 import os
 import sys
 
-# 1. Ввод API-ключа (скрытый ввод для безопасности)
+# Ввод API-ключа (скрытый ввод для безопасности)
 api_key = getpass.getpass("Введите ваш API-ключ для подключения к LLM: ").strip()
 if not api_key:
     sys.exit("Ошибка: Поле не может быть пустым!")
@@ -12,7 +12,7 @@ if not api_key:
 base_url = os.getenv("OPENAI_BASE_URL") or None
 client = OpenAI(api_key=api_key, base_url=base_url, timeout=30.0, max_retries=2)
 
-# 2. Задание роли и правил работы агента
+# Задание роли и правил работы агента
 SYSTEM_PROMPT = """
 Ты — ИИ-агент приемной комиссии. Твоя задача — проверять анкеты студентов.
 Проанализируй переданную анкету по следующим критериям:
@@ -27,17 +27,17 @@ SYSTEM_PROMPT = """
 def check_student_application(application_text: str) -> str:
     """Отправляет анкету студента в LLM и возвращает результат проверки."""
     response = client.chat.completions.create(
-        model="gpt-4o-mini",  # Можно заменить на любую доступную модель
+        model="gpt-4o-mini",
         messages=[
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": f"Проверь эту анкету:\n\n{application_text}"},
         ],
-        temperature=0.2,  # Низкая температура для более строгой и точной проверки
+        temperature=0.2,  # Низкая температура для строгой и точной проверки
     )
     return response.choices[0].message.content
 
 
-# 3. Основной цикл работы агента
+# Основной цикл работы агента
 
 while True:
     print("Введите анкету студента:")
