@@ -32,7 +32,7 @@ def check_student_application(application_text: str) -> str:
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": f"Проверь эту анкету:\n\n{application_text}"},
         ],
-        temperature=0.2,  # Низкая температура для строгой и точной проверки
+        temperature=0.2
     )
     return response.choices[0].message.content
 
