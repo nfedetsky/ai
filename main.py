@@ -1,15 +1,18 @@
 import getpass
 from openai import OpenAI
+import os
+import sys
 
 # 1. Ввод API-ключа (скрытый ввод для безопасности)
-api_key = getpass.getpass("Введите ваш API-ключ для подключения к LLM: ")
+api_key = getpass.getpass("Введите ваш API-ключ для подключения к LLM: ").strip()
+if not api_key:
+    sys.exit("Ошибка: Поле не может быть пустым!")
 
 # Подключение к модели
-# Если используете OpenAI, base_url можно убрать.
-# Для других сервисов (например, DeepSeek) укажите их base_url.
-client = OpenAI(api_key=api_key)
+base_url = os.getenv("OPENAI_BASE_URL") or None
+client = OpenAI(api_key=api_key, base_url=base_url, timeout=30.0, max_retries=2)
 
-# 2. Системный промпт — задает роль и правила работы агента
+# 2. Задание роли и правил работы агента
 SYSTEM_PROMPT = """
 Ты — ИИ-агент приемной комиссии. Твоя задача — проверять анкеты студентов.
 Проанализируй переданную анкету по следующим критериям:
@@ -35,32 +38,34 @@ def check_student_application(application_text: str) -> str:
 
 
 # 3. Основной цикл работы агента
-if __name__ == "__main__":
-    print("\n--- ИИ-агент проверки анкет студентов запущен ---")
-    print("Вставьте текст анкеты (для отправки введите пустую строку и нажмите Enter).")
-    print("Для выхода напишите: выход\n")
 
+while True:
+    print("Введите анкету студента:")
+    lines = []
+    should_exit = False
     while True:
-        print("Введите анкету студента:")
-        lines = []
-        while True:
-            line = input()
-            if line.lower() == "выход" and not lines:
-                print("Завершение работы.")
-                exit()
-            if line == "":
-                break
-            lines.append(line)
-
-        application = "\n".join(lines).strip()
-        if not application:
-            continue
-
-        print("\n Агент проверяет анкету...\n")
         try:
-            result = check_student_application(application)
-            print("=== РЕЗУЛЬТАТ ПРОВЕРКИ ===")
-            print(result)
-            print("==========================\n")
-        except Exception as e:
-            print(f"Ошибка при обращении к LLM: {e}\n")
+            line = input()
+        except EOFError:
+            break
+
+        if line.strip().lower() == "выход" and not lines:
+            should_exit = True
+            break
+
+        if line.strip() == "END":
+            break
+        lines.append(line)
+
+    application = "\n".join(lines).strip()
+    if not application:
+        continue
+
+print("\n Агент проверяет анкету...\n")
+try:
+    result = check_student_application(application)
+    print("=== РЕЗУЛЬТАТ ПРОВЕРКИ ===")
+    print(result)
+    print("==========================\n")
+except Exception as e:
+    print(f"Ошибка при обращении к LLM: {e}\n")
